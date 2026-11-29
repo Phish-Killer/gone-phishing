@@ -5,6 +5,7 @@ import { useState, type CSSProperties, type FormEvent } from "react";
 // Change this to wherever your route.ts lives.
 const ENDPOINT = "/api/urls";
 const emailENDPOINT = "/api/emails";
+const aiEmailENDPOINT = "/api/emailAI";
 
 type CheckResult = {
   domain: string;
@@ -20,8 +21,10 @@ type Status =
   | { kind: "idle" }
   | { kind: "loading" }
   | { kind: "result"; url: string; result: CheckResult }
+  | { kind: "ai-result"; analysis: string }
   | { kind: "error"; message: string };
 
+//Url checker API call
 export default function UrlChecker() {
   const [url, setUrl] = useState("");
   const [status, setStatus] = useState<Status>({ kind: "idle" });
@@ -66,6 +69,8 @@ export default function UrlChecker() {
     }
   }
 
+
+  //Email checker api call 
   async function handleEmailSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
@@ -98,6 +103,54 @@ export default function UrlChecker() {
       setStatus({
         kind: "error",
         message: "Couldn't reach the server. Check your connection and try again.",
+      });
+    }
+  }
+
+  //AI check api call 
+  async function handleAIEmailSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+
+    const trimmed = emailContent.trim();
+
+    if (!trimmed) {
+      setStatus({
+        kind: "error",
+        message: "Paste an email body to analyze.",
+      });
+      return;
+    }
+
+    setStatus({ kind: "loading" });
+
+    try {
+      const res = await fetch(aiEmailENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ body: trimmed }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        setStatus({
+          kind: "error",
+          message: data.error?.message ?? "Something went wrong.",
+        });
+        return;
+      }
+
+      setStatus({
+        kind: "ai-result",
+        analysis: data.analysis,
+      });
+
+      // We'll update the UI to display the AI analysis here.
+
+    } catch {
+      setStatus({
+        kind: "error",
+        message: "Couldn't reach the server. Try again.",
       });
     }
   }
@@ -151,7 +204,7 @@ export default function UrlChecker() {
         )}
 
         {activeTab === "email" && (
-          <form onSubmit={handleEmailSubmit} style={styles.form} noValidate>
+          <form onSubmit={handleAIEmailSubmit} style={styles.form} noValidate>
             <label htmlFor="email-input" style={styles.label}>
               Check an Email
             </label>
@@ -173,10 +226,17 @@ export default function UrlChecker() {
               onChange={(e) => setEmailContent(e.target.value)}
               style={styles.textarea}
             />
+            
 
             <button type="submit" disabled={loading} style={styles.button}>
               {loading ? "Analyzing…" : "Analyze Email with AI"}
             </button>
+            {status.kind === "ai-result" && (
+              <div>
+                <h3>AI Analysis</h3>
+                <p>{status.analysis}</p>
+              </div>
+            )}
           </form>
         )}
 
