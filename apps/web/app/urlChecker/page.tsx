@@ -21,8 +21,24 @@ type Status =
   | { kind: "idle" }
   | { kind: "loading" }
   | { kind: "result"; url: string; result: CheckResult }
-  | { kind: "ai-result"; analysis: string }
+  | { kind: "ai-result"; analysis: EmailAnalysis }
   | { kind: "error"; message: string };
+
+  interface EmailAnalysis {
+  safety_rating: "HIGH" | "MEDIUM" | "LOW";
+  verdict: "Legitimate" | "Suspicious" | "Likely Phishing";
+  summary: string;
+  reasons: {
+    title: string;
+    description: string;
+    severity: "HIGH" | "MEDIUM" | "LOW" | "INFORMATIONAL";
+  }[];
+  recommended_action: {
+    action: string;
+    description: string;
+  };
+  limitations: string[];
+}
 
 //Url checker API call
 export default function UrlChecker() {
@@ -226,15 +242,68 @@ export default function UrlChecker() {
               onChange={(e) => setEmailContent(e.target.value)}
               style={styles.textarea}
             />
-            
+
 
             <button type="submit" disabled={loading} style={styles.button}>
               {loading ? "Analyzing…" : "Analyze Email with AI"}
             </button>
             {status.kind === "ai-result" && (
-              <div>
+              <div style={styles.analysis}>
                 <h3>AI Analysis</h3>
-                <p>{status.analysis}</p>
+
+                {/* Safety Rating */}
+                <div style={styles.rating}>
+                  <h4>Safety Rating</h4>
+                  <span>{status.analysis.safety_rating}</span>
+                </div>
+
+                {/* Verdict */}
+                <div>
+                  <h4>Verdict</h4>
+                  <p>{status.analysis.verdict}</p>
+                </div>
+
+                {/* Summary */}
+                <div>
+                  <h4>Summary</h4>
+                  <p>{status.analysis.summary}</p>
+                </div>
+
+                {/* Reasons */}
+                <div>
+                  <h4>Reasons for Assessment</h4>
+
+                  {status.analysis.reasons?.length > 0 ? (
+                    status.analysis.reasons.map((reason, index) => (
+                      <div key={index} style={styles.reason}>
+                        <h5>{reason.title}</h5>
+                        <p>{reason.description}</p>
+                        <span>{reason.severity}</span>
+                      </div>
+                    ))
+                  ) : (
+                    <p>No significant findings identified.</p>
+                  )}
+                </div>
+
+                {/* Recommended Action */}
+                <div>
+                  <h4>Recommended Action</h4>
+                  <h5>{status.analysis.recommended_action?.action}</h5>
+                  <p>{status.analysis.recommended_action?.description}</p>
+                </div>
+
+                {/* Limitations */}
+                {status.analysis.limitations?.length > 0 && (
+                  <div>
+                    <h4>Limitations</h4>
+                    <ul>
+                      {status.analysis.limitations.map((limitation, index) => (
+                        <li key={index}>{limitation}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
             )}
           </form>
@@ -348,4 +417,80 @@ const styles: Record<string, CSSProperties> = {
     fontFamily: "inherit",
     boxSizing: "border-box",
   },
+
+  analysis: {
+  marginTop: "1.5rem",
+  padding: "1.5rem",
+  border: "1px solid #d1d5db",
+  borderRadius: "14px",
+  backgroundColor: "#f8fafc",
+  color: "#1e293b",
+  display: "flex",
+  flexDirection: "column",
+  gap: "1rem",
+},
+
+rating: {
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  padding: "1rem",
+  borderRadius: "10px",
+  backgroundColor: "#fee2e2",
+  color: "#991b1b",
+},
+
+verdict: {
+  fontWeight: 700,
+  fontSize: "1.1rem",
+},
+
+reason: {
+  padding: "1rem",
+  marginTop: "0.75rem",
+  border: "1px solid #e2e8f0",
+  borderRadius: "10px",
+  backgroundColor: "#ffffff",
+  color: "#1e293b",
+},
+
+recommended: {
+  padding: "1rem",
+  border: "1px solid #86efac",
+  borderRadius: "10px",
+  backgroundColor: "#f0fdf4",
+  color: "#166534",
+},
+
+limitations: {
+  padding: "1rem",
+  border: "1px solid #fde68a",
+  borderRadius: "10px",
+  backgroundColor: "#fffbeb",
+  color: "#92400e",
+},
+
+analysisHeading: {
+  margin: 0,
+  fontSize: "1.4rem",
+  fontWeight: 700,
+},
+
+analysisSubheading: {
+  marginBottom: "0.4rem",
+  fontSize: "1rem",
+  fontWeight: 650,
+},
+
+analyzeButton: {
+  padding: "0.85rem 1.2rem",
+  fontSize: "1rem",
+  fontWeight: 650,
+  border: "none",
+  borderRadius: "9px",
+  backgroundColor: "#2563eb",
+  color: "#ffffff",
+  cursor: "pointer",
+  transition: "background-color 0.2s ease",
+},
 };
