@@ -29,6 +29,12 @@ No Docker, no cloud account — everything runs from npm.
 pnpm install
 pnpm prisma:generate     # typed DB client
 pnpm dev                 # web + worker + your own Postgres + Azurite
+```
+
+Once the local services are ready, open a second terminal and run:
+
+```bash
+pnpm db:import-phishing  # import the phishing feeds
 pnpm db:seed             # demo data (with dev running)
 ```
 
@@ -53,6 +59,14 @@ history in [`docs/postmortems/`](docs/postmortems/), procedures in
 - \<Hector Garcia\> — \<[@hgarciasoftware](https://github.com/hgarciasoftware)\>
 - \<Arunavo Chowdhury\> — \<[@iamarunavo](https://github.com/iamarunavo)\>
 - \<Zhiling Chen\> — \<[@zhilingchen-elden](https://github.com/zhilingchen-elden)\>
+
+## Third-party data
+
+The phishing feeds in `packages/db/data/` are sourced from
+[Phishing.Database](https://github.com/Phishing-Database/Phishing.Database)
+and are licensed under the MIT License. See
+[`packages/db/data/LICENSE`](packages/db/data/LICENSE) for the license and
+copyright notices.
 
 ## Contributing
 
