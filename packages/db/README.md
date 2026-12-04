@@ -23,6 +23,35 @@ web bundle (web apps never run migrations):
 import { applyMigrations } from "@project/db/migrate";
 ```
 
+The phishing-feed importer is a command, not a package export. Run it from the
+repository root with `pnpm db:import-phishing`.
+
+## Phishing feed import
+
+The importer reads these files from `packages/db/data/`:
+
+- `phishing-domains-ACTIVE.txt`
+- `phishing-links-ACTIVE.txt`
+
+The feeds come from [Phishing.Database](https://github.com/Phishing-Database/Phishing.Database).
+The upstream MIT license is included at `packages/db/data/LICENSE`.
+
+Run the import from the repository root:
+
+```bash
+pnpm db:import-phishing
+```
+
+The command deduplicates entries, then syncs them to the database under the
+`known-phishing` safety score. It adds entries not already stored and removes
+entries under that score that are no longer present in the feed files. The
+feed files are therefore treated as the complete authoritative snapshot for
+this import—not as incremental updates.
+
+The importer reports file-read and database-batch progress in the terminal.
+Its final summary is printed after the database transaction commits. If the
+transaction fails, the sync is rolled back.
+
 ## Three doors, one client
 
 The Prisma client connects through three different doors depending on the
