@@ -24,7 +24,7 @@ type Status =
   | { kind: "ai-result"; analysis: EmailAnalysis }
   | { kind: "error"; message: string };
 
-  interface EmailAnalysis {
+interface EmailAnalysis {
   safety_rating: "HIGH" | "MEDIUM" | "LOW";
   verdict: "Legitimate" | "Suspicious" | "Likely Phishing";
   summary: string;
@@ -219,11 +219,13 @@ export default function UrlChecker() {
           </form>
         )}
 
+
         {activeTab === "email" && (
           <form onSubmit={handleAIEmailSubmit} style={styles.form} noValidate>
             <label htmlFor="email-input" style={styles.label}>
               Check an Email
             </label>
+
             <div style={styles.row}>
               <input
                 id="email-input"
@@ -235,6 +237,7 @@ export default function UrlChecker() {
                 style={styles.input}
               />
             </div>
+
             <textarea
               placeholder="Paste the email contents here for AI analysis..."
               rows={8}
@@ -243,10 +246,10 @@ export default function UrlChecker() {
               style={styles.textarea}
             />
 
-
             <button type="submit" disabled={loading} style={styles.button}>
               {loading ? "Analyzing…" : "Analyze Email with AI"}
             </button>
+
             {status.kind === "ai-result" && (
               <div style={styles.analysis}>
                 <h3>AI Analysis</h3>
@@ -259,55 +262,70 @@ export default function UrlChecker() {
 
                 {/* Verdict */}
                 <div>
-                  <h4>Verdict</h4>
+                  <h4 style={styles.sectionHeader}>Verdict</h4>
                   <p>{status.analysis.verdict}</p>
                 </div>
 
                 {/* Summary */}
                 <div>
-                  <h4>Summary</h4>
+                  <h4 style={styles.sectionHeader}>Summary</h4>
                   <p>{status.analysis.summary}</p>
                 </div>
 
-                {/* Reasons */}
-                <div>
-                  <h4>Reasons for Assessment</h4>
+                {/* Expandable Information */}
+                <details style={styles.details}>
+                  <summary style={styles.expandSummary}>
+                    Expand for more info
+                  </summary>
 
-                  {status.analysis.reasons?.length > 0 ? (
-                    status.analysis.reasons.map((reason, index) => (
-                      <div key={index} style={styles.reason}>
-                        <h5>{reason.title}</h5>
-                        <p>{reason.description}</p>
-                        <span>{reason.severity}</span>
-                      </div>
-                    ))
-                  ) : (
-                    <p>No significant findings identified.</p>
-                  )}
-                </div>
-
-                {/* Recommended Action */}
-                <div>
-                  <h4>Recommended Action</h4>
-                  <h5>{status.analysis.recommended_action?.action}</h5>
-                  <p>{status.analysis.recommended_action?.description}</p>
-                </div>
-
-                {/* Limitations */}
-                {status.analysis.limitations?.length > 0 && (
+                  {/* Reasons */}
                   <div>
-                    <h4>Limitations</h4>
-                    <ul>
-                      {status.analysis.limitations.map((limitation, index) => (
-                        <li key={index}>{limitation}</li>
-                      ))}
-                    </ul>
+                    <h4 style={styles.sectionHeader}>Reasons for Assessment</h4>
+
+                    {status.analysis.reasons?.length > 0 ? (
+                      status.analysis.reasons.map((reason, index) => (
+                        <div key={index} style={styles.reason}>
+                            <h5 style={styles.reasonTitle}>{reason.title}</h5>
+                            <p style={styles.reasonDescription}>{reason.description}</p>
+                            <span style={{
+                              ...styles.severity,
+                              ...(reason.severity === "HIGH" ? styles.highSeverity :
+                                reason.severity === "MEDIUM" ? styles.mediumSeverity :
+                                  styles.lowSeverity)
+                            }}>
+                              {reason.severity}
+                            </span>
+                          </div>
+                      ))
+                    ) : (
+                      <p>No significant findings identified.</p>
+                    )}
                   </div>
-                )}
+
+                  {/* Recommended Action */}
+                  <div>
+                    <h4 style={styles.sectionHeader}>Recommended Action</h4>
+                    <h5>{status.analysis.recommended_action?.action}</h5>
+                    <p>{status.analysis.recommended_action?.description}</p>
+                  </div>
+
+                  {/* Limitations */}
+                  {status.analysis.limitations?.length > 0 && (
+                    <div>
+                      <h4 style={styles.sectionHeader}>Limitations</h4>
+                      <ul>
+                        {status.analysis.limitations.map((limitation, index) => (
+                          <li key={index}>{limitation}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </details>
               </div>
             )}
           </form>
         )}
+
 
 
 
@@ -418,79 +436,152 @@ const styles: Record<string, CSSProperties> = {
     boxSizing: "border-box",
   },
 
+  sectionHeader: {
+    textAlign: "center",
+    backgroundColor: "#E8EEF5",
+    padding: "10px 16px",
+    borderRadius: "8px",
+    fontSize: "16px",
+    fontWeight: "600",
+    margin: "20px 0 12px",
+    color: "#1e293b",
+  },
+
   analysis: {
-  marginTop: "1.5rem",
-  padding: "1.5rem",
-  border: "1px solid #d1d5db",
-  borderRadius: "14px",
-  backgroundColor: "#f8fafc",
-  color: "#1e293b",
-  display: "flex",
-  flexDirection: "column",
-  gap: "1rem",
-},
+    marginTop: "1.5rem",
+    padding: "1.5rem",
+    border: "1px solid #d1d5db",
+    borderRadius: "14px",
+    backgroundColor: "#f8fafc",
+    color: "#1e293b",
+    display: "flex",
+    flexDirection: "column",
+    gap: "1rem",
+  },
 
-rating: {
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-  padding: "1rem",
-  borderRadius: "10px",
-  backgroundColor: "#fee2e2",
-  color: "#991b1b",
-},
+  rating: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    padding: "1rem",
+    borderRadius: "10px",
+    backgroundColor: "#fee2e2",
+    color: "#991b1b",
+  },
 
-verdict: {
-  fontWeight: 700,
-  fontSize: "1.1rem",
-},
+  verdict: {
+    fontWeight: 700,
+    fontSize: "1.1rem",
+  },
 
-reason: {
-  padding: "1rem",
-  marginTop: "0.75rem",
-  border: "1px solid #e2e8f0",
-  borderRadius: "10px",
-  backgroundColor: "#ffffff",
-  color: "#1e293b",
-},
+  reason: {
+    padding: "1rem",
+    marginTop: "0.75rem",
+    border: "1px solid #e2e8f0",
+    borderRadius: "10px",
+    backgroundColor: "#ffffff",
+    color: "#1e293b",
+  },
 
-recommended: {
-  padding: "1rem",
-  border: "1px solid #86efac",
-  borderRadius: "10px",
-  backgroundColor: "#f0fdf4",
-  color: "#166534",
-},
+  recommended: {
+    padding: "1rem",
+    border: "1px solid #86efac",
+    borderRadius: "10px",
+    backgroundColor: "#f0fdf4",
+    color: "#166534",
+  },
 
-limitations: {
-  padding: "1rem",
-  border: "1px solid #fde68a",
-  borderRadius: "10px",
-  backgroundColor: "#fffbeb",
-  color: "#92400e",
-},
+  limitations: {
+    padding: "1rem",
+    border: "1px solid #fde68a",
+    borderRadius: "10px",
+    backgroundColor: "#fffbeb",
+    color: "#92400e",
+  },
 
-analysisHeading: {
-  margin: 0,
-  fontSize: "1.4rem",
-  fontWeight: 700,
-},
+  analysisHeading: {
+    margin: 0,
+    fontSize: "1.4rem",
+    fontWeight: 700,
+  },
 
-analysisSubheading: {
-  marginBottom: "0.4rem",
-  fontSize: "1rem",
-  fontWeight: 650,
-},
+  analysisSubheading: {
+    marginBottom: "0.4rem",
+    fontSize: "1rem",
+    fontWeight: 650,
+  },
 
-analyzeButton: {
-  padding: "0.85rem 1.2rem",
-  fontSize: "1rem",
-  fontWeight: 650,
-  border: "none",
-  borderRadius: "9px",
-  backgroundColor: "#2563eb",
-  color: "#ffffff",
-  cursor: "pointer",
-  transition: "background-color 0.2s ease",
-},
+  analyzeButton: {
+    padding: "0.85rem 1.2rem",
+    fontSize: "1rem",
+    fontWeight: 650,
+    border: "none",
+    borderRadius: "9px",
+    backgroundColor: "#2563eb",
+    color: "#ffffff",
+    cursor: "pointer",
+    transition: "background-color 0.2s ease",
+  },
+
+  details: {
+    marginTop: "16px",
+    borderTop: "1px solid #ddd",
+    paddingTop: "12px",
+  },
+
+  expandSummary: {
+    cursor: "pointer",
+    fontWeight: "600",
+    fontSize: "14px",
+    color: "#2563eb",
+    padding: "8px 0",
+  },
+  r: {
+    backgroundColor: "#ffffff",
+    border: "1px solid #e2e8f0",
+    borderRadius: "10px",
+    padding: "16px",
+    marginBottom: "12px",
+    boxShadow: "0 1px 2px rgba(0, 0, 0, 0.04)",
+  },
+
+  reasonTitle: {
+    fontSize: "15px",
+    fontWeight: "600",
+    color: "#1e293b",
+    margin: "0 0 8px 0",
+  },
+
+  reasonDescription: {
+    fontSize: "14px",
+    lineHeight: "1.6",
+    color: "#475569",
+    margin: "0 0 12px 0",
+  },
+
+  severity: {
+    display: "inline-block",
+    fontSize: "11px",
+    fontWeight: "700",
+    padding: "4px 9px",
+    borderRadius: "20px",
+    letterSpacing: "0.4px",
+  },
+
+  highSeverity: {
+    backgroundColor: "#fee2e2",
+    color: "#b91c1c",
+  },
+
+  mediumSeverity: {
+    backgroundColor: "#fef3c7",
+    color: "#92400e",
+  },
+
+  lowSeverity: {
+    backgroundColor: "#dcfce7",
+    color: "#166534",
+  },
+
 };
+

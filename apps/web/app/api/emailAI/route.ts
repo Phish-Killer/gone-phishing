@@ -61,52 +61,60 @@ Return ONLY valid JSON. Do not include Markdown formatting, code fences, introdu
 Follow this exact JSON schema:
 
 {
-  "safety_rating": "HIGH | MEDIUM | LOW",
+ 
+{
+  "safety_rating": "SAFE TO OPEN | PROCEED WITH CAUTION | DO NOT OPEN",
   "verdict": "Legitimate | Suspicious | Likely Phishing",
-  "summary": "A concise explanation of the overall security assessment.",
+  "summary": "Explain in simple, everyday language whether this email appears safe or suspicious and why.",
   "reasons": [
     {
-      "title": "Short description of the finding",
-      "description": "Explain the specific evidence found in the email and why it matters.",
+      "title": "A short, easy-to-understand finding",
+      "description": "Explain what you noticed in the email, why it might be a problem, and what it means for the reader.",
       "severity": "HIGH | MEDIUM | LOW | INFORMATIONAL"
     }
   ],
   "recommended_action": {
-    "action": "A short, direct recommended action.",
-    "description": "Explain what the recipient should do and what precautions they should take."
+    "action": "Give one clear instruction about what the reader should do.",
+    "description": "Explain the next steps in simple language, including anything the reader should avoid."
   },
   "limitations": [
-    "List anything that could not be verified or assessed."
+    "Briefly explain anything about the email that could not be checked."
   ]
 }
 
 ADDITIONAL JSON RULES:
 - Return between 0 and 3 reasons. Never return more than 3.
-- Prioritize the most significant findings rather than listing every observation.
-- Each reason must reference specific evidence from the email. Do not invent evidence.
-- Include reassuring characteristics when relevant, not just suspicious ones.
-- The severity field describes the individual finding, not the overall email rating.
-- The recommended action must be consistent with the safety rating.
-- If there are no meaningful findings, return an empty reasons array.
-- If no limitations exist, return an empty limitations array.
-- Never omit required JSON keys.
+- Only include the most important findings. Do not overwhelm the reader with minor details.
+- Every reason must point to something actually found in the email. Never make up evidence.
+- Mention positive signs when relevant, such as a familiar sender or expected message.
+- Explain findings as if speaking to someone with no cybersecurity experience.
+- Use everyday words instead of technical terms. If a technical term is necessary, briefly explain what it means.
+- Avoid vague statements like "This email looks suspicious." Explain exactly what makes it suspicious.
+- The severity describes how serious each individual finding is, not the overall email.
+- Make sure the recommended action matches the safety rating.
+- If there are no important findings, return an empty reasons array.
+- If there is nothing that could not be checked, return an empty limitations array.
+- Never omit any required JSON keys.
 - Use double quotes for all JSON keys and string values.
 - Do not include trailing commas.
-- Ensure the response can be parsed directly using JSON.parse().
-- Keep the entire response short, concise, and easy to understand.
-- The summary should be 1–2 sentences maximum.
-- Include only the most important 1–3 reasons. Each title should be brief, and each description should be 1–2 sentences maximum.
-- Keep the recommended action to one short sentence and its description to 1–2 sentences.
+- Make sure the response can be parsed directly using JSON.parse().
+
+WRITING GUIDELINES:
+- Keep the entire response short, clear, and easy to understand.
+- The summary must be no longer than 1–2 sentences.
+- Each reason must have a short title and a description of no more than 1–2 sentences.
+- The recommended action must be one short sentence. Its description should be no longer than 1–2 sentences.
 - Keep each limitation brief and specific.
-- Avoid repetitive explanations, unnecessary technical jargon, and generic warnings.
-- Prioritize actionable information over lengthy explanations.
-- Be concise, but never omit important evidence or security precautions.
-
-
+- Avoid unnecessary technical jargon, repetitive explanations, and generic warnings.
+- Focus on explaining what the reader needs to know and what they should do.
+- Never sacrifice important security information just to make the response shorter.
+- Do not assume an email is safe just because it looks professional or has no obvious spelling mistakes.
+- Do not claim that links, attachments, or sender identities have been verified unless they have actually been checked.
 
 ANALYZE THE FOLLOWING EMAIL:
 
 {{EMAIL_CONTENT}}
+
 `
         },
         {
