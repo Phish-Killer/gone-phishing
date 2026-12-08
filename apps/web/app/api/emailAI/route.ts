@@ -70,7 +70,7 @@ Follow this exact JSON schema:
     {
       "title": "A short, easy-to-understand finding",
       "description": "Explain what you noticed in the email, why it might be a problem, and what it means for the reader.",
-      "severity": "CRITICAL | WARNING | CAUTION | FYI"
+      "severity": "HIGH | MEDIUM | LOW | INFORMATIONAL"
     }
   ],
   "recommended_action": {
