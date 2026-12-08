@@ -31,7 +31,7 @@ interface EmailAnalysis {
   reasons: {
     title: string;
     description: string;
-    severity: "HIGH" | "MEDIUM" | "LOW" | "INFORMATIONAL";
+    severity: "CRITICAL" | "WARNING" | "CAUTION" | "FYI";
   }[];
   recommended_action: {
     action: string;
@@ -289,8 +289,8 @@ export default function UrlChecker() {
                             <p style={styles.reasonDescription}>{reason.description}</p>
                             <span style={{
                               ...styles.severity,
-                              ...(reason.severity === "HIGH" ? styles.highSeverity :
-                                reason.severity === "MEDIUM" ? styles.mediumSeverity :
+                              ...(reason.severity === "CRITICAL" ? styles.highSeverity :
+                                reason.severity === "WARNING" ? styles.mediumSeverity :
                                   styles.lowSeverity)
                             }}>
                               {reason.severity}
