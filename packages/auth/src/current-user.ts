@@ -1,16 +1,10 @@
-// Dev identity stub: reads the current user from request headers, env var,
-// or a fallback. Deliberately naive — replaced with real auth in Week 8.
+// Resolves the signed-in user's database id from the Auth.js session.
+// Identity comes from the session only; the client never supplies a user id.
 
-import { headers } from "next/headers";
+import { auth } from "./auth";
 
-const FALLBACK = "demo-user";
-
-export async function currentUserId(): Promise<string> {
-  if (process.env.NODE_ENV === "production" && !process.env.ALLOW_DEV_IDENTITY) {
-    throw new Error(
-      "Dev identity stub is disabled in production. (Week 8 replaces this with real auth.)"
-    );
-  }
-  const h = await headers();
-  return h.get("x-user-id") ?? process.env.DEV_USER_ID ?? FALLBACK;
+// Returns the current user's id, or null when nobody is signed in.
+export async function currentUserId(): Promise<string | null> {
+  const session = await auth();
+  return session?.user?.id ?? null;
 }

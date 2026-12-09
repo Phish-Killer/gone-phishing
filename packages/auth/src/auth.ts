@@ -2,6 +2,7 @@ import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "@project/db";
+import { sessionCallback } from "./session-callback";
 
 // Configure authentication using Google OAuth and database sessions.
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -15,4 +16,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
   // Google OAuth is the only supported login method for the MVP.
   providers: [Google],
+
+  // Expose the database user id on the session (see session-callback.ts).
+  callbacks: { session: sessionCallback },
 });

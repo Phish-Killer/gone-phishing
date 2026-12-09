@@ -1,4 +1,4 @@
-// Re-exports the auth/identity layer. Currently a dev stub (currentUserId from
-// headers); replaced with real auth in Week 8.
+// Re-exports the auth/identity layer: Auth.js handlers plus currentUserId(),
+// which reads the signed-in user's id from the session.
 export { currentUserId } from "./current-user";
 export { handlers, auth, signIn, signOut } from "./auth";
