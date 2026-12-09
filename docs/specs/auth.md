@@ -20,12 +20,9 @@ Who the current user is, and how every server entry learns it.
 - Signing out removes the corresponding database session.
 
 `packages/auth/` resolves the current user for application features from the
-`x-user-id` header, then `DEV_USER_ID`, then a fallback — **deliberately naive**,
-and guarded: it throws in production unless `ALLOW_DEV_IDENTITY` is set.
-This is the auth seam's local stand-in (see [seams](seams.md)) and a planted lesson.
-
-Google authentication is connected to database users, but application features
-still use the dev identity stub instead of the authenticated session.
+Auth.js session: `currentUserId()` returns the signed-in user's database id, or
+`null` when signed out. The client never supplies a user id: there is no header,
+env var, or dev-only bypass.
 
 ## Target: session-derived identity, only
 
@@ -52,6 +49,7 @@ app's feature epic executes it against this contract.
 - Sign in with Google and confirm the homepage displays the user's name.
 - Confirm that the User, Account, and Session records exist in PostgreSQL.
 - Confirm that Account and Session reference the correct User ID.
+- Call `currentUserId()` while signed in and confirm it returns that user's database id; signed out, confirm it returns `null`.
 - Sign out and confirm the corresponding database session is removed.
 - Sign in again with the same Google account and confirm no duplicate User
   or Account records are created.
