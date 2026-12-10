@@ -1,8 +1,9 @@
 import OpenAI from "openai";
 
-const client = new OpenAI({ baseURL: process.env.CLASSROOM_AI_URL, apiKey: process.env.CLASSROOM_AI_KEY });
 
 export async function POST(req: Request) {
+  const client = new OpenAI({ baseURL: process.env.CLASSROOM_AI_URL, apiKey: process.env.CLASSROOM_AI_KEY });
+
   let body: unknown;
 
   try {
@@ -126,27 +127,27 @@ ANALYZE THE FOLLOWING EMAIL:
 
     const content = response.choices[0]?.message.content;
 
-if (!content) {
-  return Response.json(
-    { error: "AI returned an empty response." },
-    { status: 502 }
-  );
-}
+    if (!content) {
+      return Response.json(
+        { error: "AI returned an empty response." },
+        { status: 502 }
+      );
+    }
 
-let analysis;
+    let analysis;
 
-try {
-  analysis = JSON.parse(content);
-} catch {
-  console.error("AI returned invalid JSON:", content);
+    try {
+      analysis = JSON.parse(content);
+    } catch {
+      console.error("AI returned invalid JSON:", content);
 
-  return Response.json(
-    { error: "AI returned an invalid JSON response." },
-    { status: 502 }
-  );
-}
+      return Response.json(
+        { error: "AI returned an invalid JSON response." },
+        { status: 502 }
+      );
+    }
 
-return Response.json({ analysis });
+    return Response.json({ analysis });
 
   } catch (error) {
     if (error instanceof OpenAI.APIError) {
