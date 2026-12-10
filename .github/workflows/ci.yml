@@ -36,3 +36,6 @@ jobs:
 
       - name: Build
         run: pnpm build
+        env:
+          CLASSROOM_AI_KEY: ${{ secrets.CLASSROOM_AI_KEY }}
+          CLASSROOM_AI_URL: ${{ secrets.CLASSROOM_AI_URL }}
