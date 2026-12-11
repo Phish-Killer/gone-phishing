@@ -1,5 +1,22 @@
 import OpenAI from "openai";
+import { currentUserId } from "@project/auth";
+import { recordEmailCheck, ParseEmail } from "@project/domain";
+import { log } from "@project/log";
 
+// Saves the sender and the AI's answer, never the email text. A failed save is
+// logged and does not fail the analysis.
+async function saveToHistory(sender: unknown, analysis: unknown): Promise<void> {
+  try {
+    const userId = await currentUserId();
+    if (!userId) return;
+    const { verdict, safety_rating } = analysis as { verdict?: unknown; safety_rating?: unknown };
+    if (typeof verdict !== "string" || typeof safety_rating !== "string") return;
+    const address = ParseEmail.safeParse({ email: sender });
+    await recordEmailCheck(userId, address.success ? address.data.email : "", verdict, safety_rating);
+  } catch (err) {
+    log.error({ err: String(err) }, "could not save email check to history");
+  }
+}
 
 export async function POST(req: Request) {
   const client = new OpenAI({ baseURL: process.env.CLASSROOM_AI_URL, apiKey: process.env.CLASSROOM_AI_KEY });
@@ -146,6 +163,8 @@ ANALYZE THE FOLLOWING EMAIL:
         { status: 502 }
       );
     }
+
+    await saveToHistory((body as { sender?: unknown }).sender, analysis);
 
     return Response.json({ analysis });
 

@@ -1,7 +1,10 @@
 // URL endpoint. GET lists every stored URL, whether the user is signed in or
-// not. POST reports whether a URL's host is in the database.
+// not. POST reports whether a URL's host is in the database, and saves the check
+// to the user's history when they are signed in.
 
-import { listURLs, isDomainInDatabase, ParseUrl } from "@project/domain";
+import { currentUserId } from "@project/auth";
+import { listURLs, isDomainInDatabase, recordCheck, ParseUrl } from "@project/domain";
+import { log } from "@project/log";
 import { getDomain } from "tldts";
 
 export async function GET() {
@@ -28,6 +31,16 @@ function extractHosts(url: string): string[] | null {
     if (candidate === registrable) break;
   }
   return hosts;
+}
+
+// A failed save is logged and does not fail the check.
+async function saveToHistory(input: string, found: boolean): Promise<void> {
+  try {
+    const userId = await currentUserId();
+    if (userId) await recordCheck(userId, input, found);
+  } catch (err) {
+    log.error({ err: String(err) }, "could not save check to history");
+  }
 }
 
 export async function POST(req: Request) {
@@ -60,6 +73,7 @@ export async function POST(req: Request) {
 
   try {
     const found = await isDomainInDatabase(hosts);
+    await saveToHistory(parsed.data.url, found);
     return Response.json({ domain: hosts[0], checked: true, found });
   } catch {
     return Response.json(
