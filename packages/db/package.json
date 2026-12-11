@@ -6,12 +6,13 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
-    ".":            { "types": "./src/index.ts", "default": "./src/index.ts" },
-    "./migrate":    { "types": "./src/apply-migrations.ts", "default": "./src/apply-migrations.ts" }
+    ".":                    { "types": "./src/index.ts", "default": "./src/index.ts" },
+    "./migrate":            { "types": "./src/apply-migrations.ts", "default": "./src/apply-migrations.ts" }
   },
   "scripts": {
     "generate": "prisma generate",
     "typecheck": "tsc --noEmit",
+    "import-phishing-db": "tsx ./src/import-phishing-db.ts",
     "clean": "rm -rf src/generated"
   },
   "dependencies": {
