@@ -33,6 +33,7 @@ model User {
   // Existing application relationships.
   blockList     Url[]     @relation("BlockedURLs")
   URLs          Url[]     @relation("UserURLs")
+  checks        CheckHistory[]
 
   createdAt     DateTime  @default(now())
 }
@@ -78,6 +79,26 @@ model Session {
 
   // Delete the user's sessions when the user is deleted.
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// One check by a signed-in user. For a URL check `input` is the URL as typed; for
+// an email check it is the sender's address, or empty. Email text is never
+// stored. Deliberately not linked to Url, so input never joins the phishing list.
+model CheckHistory {
+  id        String   @id @default(cuid())
+  userId    String
+  input     String
+  kind      String   @default("url")
+  // The AI's answer, for email checks only.
+  verdict      String?
+  safetyRating String?
+  // Whether the host was listed at the time of the check; null if not recorded.
+  found     Boolean?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 model Url {

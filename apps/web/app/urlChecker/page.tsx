@@ -1,11 +1,28 @@
 "use client";
 
-import { useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 
 // Change this to wherever your route.ts lives.
 const ENDPOINT = "/api/urls";
 const emailENDPOINT = "/api/emails";
 const aiEmailENDPOINT = "/api/emailAI";
+const historyENDPOINT = "/api/history";
+
+type HistoryEntry = {
+  id: string;
+  kind: "url" | "email";
+  input: string;
+  found: boolean | null;
+  verdict: string | null;
+  safetyRating: string | null;
+  createdAt: string;
+};
+
+type HistoryState =
+  | { kind: "loading" }
+  | { kind: "signed-out" }
+  | { kind: "error" }
+  | { kind: "ready"; checks: HistoryEntry[] };
 
 type CheckResult = {
   domain: string;
@@ -48,6 +65,23 @@ export default function UrlChecker() {
   const [emailContent, setEmailContent] = useState("");
 
   const [email, setEmail] = useState("");
+  const [history, setHistory] = useState<HistoryState>({ kind: "loading" });
+
+  async function loadHistory() {
+    try {
+      const res = await fetch(historyENDPOINT);
+      if (res.status === 401) return setHistory({ kind: "signed-out" });
+      if (!res.ok) return setHistory({ kind: "error" });
+      const data = await res.json();
+      setHistory({ kind: "ready", checks: data.checks });
+    } catch {
+      setHistory({ kind: "error" });
+    }
+  }
+
+  useEffect(() => {
+    void loadHistory();
+  }, []);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -77,6 +111,7 @@ export default function UrlChecker() {
       }
 
       setStatus({ kind: "result", url: trimmed, result: data });
+      await loadHistory();
     } catch {
       setStatus({
         kind: "error",
@@ -143,7 +178,7 @@ export default function UrlChecker() {
       const res = await fetch(aiEmailENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body: trimmed }),
+        body: JSON.stringify({ body: trimmed, sender: email.trim() }),
       });
 
       const data = await res.json();
@@ -160,6 +195,7 @@ export default function UrlChecker() {
         kind: "ai-result",
         analysis: data.analysis,
       });
+      await loadHistory();
 
       // We'll update the UI to display the AI analysis here.
 
@@ -350,6 +386,42 @@ export default function UrlChecker() {
         </div>
         <div style={styles.historyBox}>
           <h2 style={styles.history}>History</h2>
+          {history.kind === "loading" && <p style={styles.historyNote}>Loading…</p>}
+          {history.kind === "signed-out" && (
+            <p style={styles.historyNote}>
+              <a href="/login">Sign in</a> to save your history.
+            </p>
+          )}
+          {history.kind === "error" && (
+            <p style={styles.historyNote}>Couldn&apos;t load your history.</p>
+          )}
+          {history.kind === "ready" && history.checks.length === 0 && (
+            <p style={styles.historyNote}>No checks yet.</p>
+          )}
+          {history.kind === "ready" && history.checks.length > 0 && (
+            <ul style={styles.historyList}>
+              {history.checks.map((check) => (
+                <li key={check.id} style={styles.historyItem}>
+                  <span style={styles.historyInput}>
+                    {check.input || "Email (no sender given)"}
+                  </span>
+                  {check.kind === "email" && (
+                    <span>
+                      {check.verdict} · {check.safetyRating}
+                    </span>
+                  )}
+                  {check.found !== null && (
+                    <span style={check.found ? styles.historyListed : styles.muted}>
+                      {check.found ? "FOUND" : "NOT FOUND"}
+                    </span>
+                  )}
+                  <time dateTime={check.createdAt} style={styles.muted}>
+                    {new Date(check.createdAt).toLocaleString()}
+                  </time>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </section>
     </>
@@ -393,11 +465,16 @@ const styles: Record<string, CSSProperties> = {
   muted: { opacity: 0.65 },
   history: { textAlign: "center", fontWeight: "600", paddingTop: "20px", paddingBottom: "10px", backgroundColor: "lightGrey", },
   historyBox: {
-    height: "20vh",
+    height: "30vh",
     border: "2px solid grey",
     borderRadius: "20px",
-    overflow: "hidden",
+    overflow: "auto",
   },
+  historyNote: { textAlign: "center", padding: "0 1rem" },
+  historyList: { listStyle: "none", margin: 0, padding: "0 1rem" },
+  historyItem: { display: "flex", justifyContent: "space-between", gap: "1rem", padding: "0.4rem 0" },
+  historyInput: { overflowWrap: "anywhere", flex: 1 },
+  historyListed: { color: "#b3261e", fontWeight: 600 },
   tabs: {
     display: "flex",
     gap: "0.5rem",
