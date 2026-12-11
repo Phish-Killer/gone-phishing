@@ -1,5 +1,4 @@
-// The data model for the entire app. Boilerplate — empty schema with no models.
-// Example branches add their own models, enums, and migrations here.
+// Defines the database models and relationships for the application.
 
 generator client {
   provider        = "prisma-client-js"
@@ -13,12 +12,72 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// Stores user profiles and their related application data.
 model User {
-  id             String   @id @default(cuid())
-  userName       String   @unique
-  blockList      Url[]    @relation("BlockedURLs")
-  URLs           Url[]    @relation("UserURLs")
-  createdAt      DateTime @default(now())
+  id            String    @id @default(cuid())
+
+  // Google users do not need to create a username when signing in.
+  // Usernames must still be unique when provided.
+  userName      String?   @unique
+
+  // Store user profile information through Auth.js.
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+
+  // Authentication relationships.
+  accounts      Account[]
+  sessions      Session[]
+
+  // Existing application relationships.
+  blockList     Url[]     @relation("BlockedURLs")
+  URLs          Url[]     @relation("UserURLs")
+
+  createdAt     DateTime  @default(now())
+}
+
+// Links an application user to an external OAuth provider.
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+
+  // Identify the OAuth provider and the user's account with that provider.
+  type              String
+  provider          String
+  providerAccountId String
+
+  // OAuth token information managed by Auth.js.
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  // Delete linked accounts when their user is deleted.
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Prevent the same OAuth account from being linked more than once.
+  @@unique([provider, providerAccountId])
+}
+
+// Stores active database sessions for authenticated users.
+model Session {
+  id           String   @id @default(cuid())
+
+  // Unique token used to look up the session from the browser cookie.
+  sessionToken String   @unique
+
+  // Identify the user who owns this session.
+  userId       String
+
+  // Determine when the session is no longer valid.
+  expires      DateTime
+
+  // Delete the user's sessions when the user is deleted.
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Url {

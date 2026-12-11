@@ -24,6 +24,7 @@
     "clean": "turbo run clean && rm -rf node_modules"
   },
   "dependencies": {
+    "openai": "^7.65.0",
     "tldts": "^7.4.16"
   },
   "devDependencies": {
