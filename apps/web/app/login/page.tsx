@@ -1,37 +1,20 @@
-"use client";
+import Header from "../../components/Header";
+import PageShell from "../../components/PageShell";
+import SignInPanel from "../../components/login/SignInPanel";
 
-export default function LoginPage() {
-  // Start the Google OAuth sign-in flow using Auth.js.
-  async function handleGoogleLogin() {
-    const { signIn } = await import("next-auth/react");
-
-    // Send the user to the checker after successful sign-in.
-    await signIn("google", { callbackUrl: "/urlChecker" });
-  }
+// Auth.js sends a failed sign-in back here as /login?error=<code>.
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-white px-4">
-      <div className="w-full max-w-sm">
-
-        {/* Display the application name and sign-in instructions. */}
-        <div className="mb-10 text-center">
-          <h1 className="text-4xl font-bold tracking-tight text-black">
-            Gone Phishing
-          </h1>
-          <p className="mt-3 text-sm text-gray-500">
-            Sign in to your account
-          </p>
-        </div>
-
-        {/* Google OAuth is the only supported login method for the MVP. */}
-        <button
-          type="button"
-          onClick={handleGoogleLogin}
-          className="w-full rounded-lg border border-gray-300 bg-white py-3 font-medium text-black transition hover:bg-gray-50"
-        >
-          Continue with Google
-        </button>
-      </div>
-    </main>
+    <PageShell header={<Header variant="auth" />} className="flex flex-col">
+      <main className="mx-auto flex w-full max-w-[560px] flex-1 flex-col justify-start px-6 pb-12 pt-6 md:justify-center md:pb-24">
+        <SignInPanel failed={Boolean(error)} />
+      </main>
+    </PageShell>
   );
 }
