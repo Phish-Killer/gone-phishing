@@ -11,7 +11,7 @@ name: Deploy
 
 on:
   push:
-    branches: [main]
+    branches: [hector/deploy]
   workflow_dispatch:
 
 # Two merges in a row deploy one after the other, never on top of each other.
