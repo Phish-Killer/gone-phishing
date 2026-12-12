@@ -1,1 +1,76 @@
 @import "tailwindcss";
+
+/* Design tokens (Gone Phishing design system). Custom names only, so the
+   default Tailwind scale used by other pages is left untouched. */
+@theme {
+  --color-brand: #add8e6;
+
+  --color-safe-bg: #dcfce7;
+  --color-safe-fg: #166534;
+  --color-safe-surface: #f0fdf4;
+  --color-safe-border: #86efac;
+  --color-caution-bg: #fef3c7;
+  --color-caution-fg: #92400e;
+  --color-danger-bg: #fee2e2;
+  --color-danger-fg: #991b1b;
+  --color-danger-strong: #b91c1c;
+  --color-neutral-bg: #f4f4f5;
+  --color-neutral-fg: #18181b;
+
+  --color-severity-high-bg: #fee2e2;
+  --color-severity-high-fg: #991b1b;
+  --color-severity-medium-bg: #fef3c7;
+  --color-severity-medium-fg: #92400e;
+  --color-severity-low-bg: #f4f4f5;
+  --color-severity-low-fg: #18181b;
+  --color-severity-info-bg: #add8e6;
+  --color-severity-info-fg: #000000;
+
+  --radius-banner: 14px;
+  --radius-card: 24px;
+  --radius-panel: 32px;
+
+  --shadow-soft: 0 18px 40px -14px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.06);
+  --shadow-float: 0 18px 40px -14px rgba(0, 0, 0, 0.28), 0 2px 6px rgba(0, 0, 0, 0.06);
+
+  --text-display: 4rem;
+  --text-display--line-height: 1.1;
+  --text-display--letter-spacing: -0.02em;
+  --text-heading: 2rem;
+  --text-heading--line-height: 1.25;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Page width and side padding: one place for every page. The width grows
+     with the screen up to 2240px; the side padding is 5% of the screen,
+     between 24px and 96px. */
+  --container-page: 140rem;
+  --container-site: 100rem;
+
+  /* One step above Tailwind's 2xl (1536px), for very wide monitors. */
+  --breakpoint-3xl: 120rem;
+  --spacing-gutter: clamp(1.5rem, 5vw, 6rem);
+}
+
+/* The font variables come from next/font in the root layout. */
+@theme inline {
+  --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, Menlo, monospace;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes gp-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(3deg);
+  }
+}
