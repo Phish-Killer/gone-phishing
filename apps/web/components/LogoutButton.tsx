@@ -33,13 +33,13 @@ export default function LogoutButton() {
   }
 
   return (
-    <div className="mt-4">
+    <div className="flex flex-col items-end">
       {/* Disable the button while the sign-out request is running. */}
       <button
         type="button"
         onClick={handleLogout}
         disabled={loading}
-        className="rounded-lg border border-black bg-black px-4 py-2 text-sm font-medium text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
+        className="text-[15px] font-medium text-black underline underline-offset-4 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {/* Update the button text based on the loading state. */}
         {loading ? "Signing out..." : "Sign out"}
@@ -47,7 +47,7 @@ export default function LogoutButton() {
 
       {/* Only display the error message when sign-out fails. */}
       {error && (
-        <p role="alert" className="mt-2 text-sm text-red-600">
+        <p role="alert" className="mt-2 text-sm text-danger-fg">
           {error}
         </p>
       )}

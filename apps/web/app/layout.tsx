@@ -1,23 +1,21 @@
-// Root layout for the Next.js app. Wraps every page with the HTML shell and
-// global styles. No layout logic — just structure and metadata.
+// Root layout for the Next.js app: the HTML shell, fonts and global styles.
+// Each page renders its own PageShell + Header (see components/PageShell.tsx).
 import type { Metadata } from "next";
+import { JetBrains_Mono, Outfit } from "next/font/google";
 import "./globals.css";
 
+const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit", display: "swap" });
+const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains", display: "swap" });
+
 export const metadata: Metadata = {
-  title: "Starter Skeleton",
-  description: "C12 Fall 2026 — every layer exists; the weeks make them deep.",
+  title: "Gone Phishing",
+  description: "Check a link or an email before you click.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body className="font-sans text-neutral-900 antialiased">
-        <header className="w-full border-b border-neutral-200 px-8 py-4">
-          <h2 className="m-0 text-xl font-semibold">Gone Phishing</h2>
-          <h3>Real Time Phishing </h3>
-        </header>
-        <main className="mx-auto max-w-2xl px-4 py-10">{children}</main>
-      </body>
+    <html lang="en" className={`${outfit.variable} ${jetbrains.variable}`}>
+      <body className="bg-white font-sans text-black antialiased">{children}</body>
     </html>
   );
 }

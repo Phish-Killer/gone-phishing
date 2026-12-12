@@ -19,6 +19,7 @@
     "@project/domain": "workspace:*",
     "@project/log": "workspace:*",
     "@project/services": "workspace:*",
+    "lucide-react": "^1.89.0",
     "next": "15.5.21",
     "next-auth": "5.0.0-beta.32",
     "pg": "^8.13.0",
