@@ -21,8 +21,8 @@ export default function LogoutButton() {
       const { signOut } = await import("next-auth/react");
 
       // End the current application session.
-      // Redirect the user to the login page after signing out.
-      await signOut({ callbackUrl: "/login" });
+      // Redirect the user to the landing page after signing out.
+      await signOut({ callbackUrl: "/" });
     } catch {
       // Display an error message if the sign-out request fails.
       setError("Unable to log out. Please try again.");

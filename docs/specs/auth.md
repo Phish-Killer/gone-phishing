@@ -18,6 +18,8 @@ Who the current user is, and how every server entry learns it.
 - The Account model links Google accounts to application users.
 - The Session model stores authenticated user sessions in the database.
 - Signing out removes the corresponding database session.
+- After sign-in the user lands on `/urlChecker`; after sign-out, on `/`. See
+  `docs/specs/landing-routing.md`.
 
 `packages/auth/` resolves the current user for application features from the
 Auth.js session: `currentUserId()` returns the signed-in user's database id, or
@@ -28,6 +30,8 @@ env var, or dev-only bypass.
 
 - Public surface: landing, /login, /api/health, /api/auth/*. Everything else
   gated; signed-out API calls get 401, pages redirect to /login.
+- `/urlChecker` is public for now: signed-out visitors can use it, but nothing
+  is saved.
 - Identity comes from the session **only**. The client never supplies a user
   id — no header, no param, no dev-only bypass: dev signs in like prod.
 - Application features use the authenticated user's database ID.
@@ -46,7 +50,7 @@ app's feature epic executes it against this contract.
 
 ## Verify
 
-- Sign in with Google and confirm the homepage displays the user's name.
+- Sign in with Google and confirm you land on `/urlChecker`, which displays the user's name.
 - Confirm that the User, Account, and Session records exist in PostgreSQL.
 - Confirm that Account and Session reference the correct User ID.
 - Call `currentUserId()` while signed in and confirm it returns that user's database id; signed out, confirm it returns `null`.
