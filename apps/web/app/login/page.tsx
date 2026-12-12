@@ -5,8 +5,8 @@ export default function LoginPage() {
   async function handleGoogleLogin() {
     const { signIn } = await import("next-auth/react");
 
-    // Redirect the user to the home page after successful sign-in.
-    await signIn("google", { callbackUrl: "/" });
+    // Send the user to the checker after successful sign-in.
+    await signIn("google", { callbackUrl: "/urlChecker" });
   }
 
   return (
