@@ -74,9 +74,9 @@ Evaluate the email based on the following criteria:
 
 SAFETY RATING:
 Assign exactly one of the following ratings:
-- HIGH: Few or no meaningful phishing indicators. The email appears relatively safe.
-- MEDIUM: Some suspicious characteristics exist, but there is insufficient evidence to conclude that the email is malicious.
-- LOW: Strong phishing indicators are present. The email is likely malicious.
+- SAFE TO OPEN: Few or no meaningful phishing indicators. The email appears relatively safe.
+- PROCEED WITH CAUTION: Some suspicious characteristics exist, but there is insufficient evidence to conclude that the email is malicious.
+- DO NOT OPEN: Strong phishing indicators are present. The email is likely malicious.
 
 VERDICT:
 Assign exactly one of the following:
