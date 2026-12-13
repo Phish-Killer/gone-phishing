@@ -3,6 +3,12 @@ import { currentUserId } from "@project/auth";
 import { recordEmailCheck, ParseEmail, ParseEmailBody } from "@project/domain";
 import { log } from "@project/log";
 
+// Logs name the kind of error, never its message: that can quote what the user
+// sent.
+function errorName(err: unknown): string {
+  return err instanceof Error ? err.constructor.name : typeof err;
+}
+
 // Saves the sender and the AI's answer, never the email text. A failed save is
 // logged and does not fail the analysis.
 async function saveToHistory(sender: unknown, analysis: unknown): Promise<void> {
@@ -14,7 +20,7 @@ async function saveToHistory(sender: unknown, analysis: unknown): Promise<void> 
     const address = ParseEmail.safeParse({ email: sender });
     await recordEmailCheck(userId, address.success ? address.data.email : "", verdict, safety_rating);
   } catch (err) {
-    log.error({ err: String(err) }, "could not save email check to history");
+    log.error({ errorName: errorName(err) }, "could not save email check to history");
   }
 }
 
@@ -43,7 +49,6 @@ export async function POST(req: Request) {
   const emailBody = parsed.data.body;
 
   try {
-    console.log("Base URL:", process.env.CLASSROOM_AI_URL);
     const response = await client.chat.completions.create({
       model: "generate",
       messages: [
@@ -162,7 +167,7 @@ ANALYZE THE FOLLOWING EMAIL:
     try {
       analysis = JSON.parse(content);
     } catch {
-      console.error("AI returned invalid JSON:", content);
+      log.error({ replyLength: content.length }, "AI returned invalid JSON");
 
       return Response.json(
         { error: { code: "AI_ERROR", message: "AI returned an invalid JSON response." } },
@@ -175,10 +180,9 @@ ANALYZE THE FOLLOWING EMAIL:
     return Response.json({ analysis });
 
   } catch (error) {
-    if (error instanceof OpenAI.APIError) {
-      console.log("Full error:", JSON.stringify(error.error, null, 2));
-      console.log("Message:", error.message);
-    }
+    const details =
+      error instanceof OpenAI.APIError ? { status: error.status, errorType: error.type } : {};
+    log.error({ errorName: errorName(error), ...details }, "email analysis failed");
 
     return Response.json(
       { error: { code: "INTERNAL", message: "Failed to analyze email" } },

@@ -33,13 +33,14 @@ function extractHosts(url: string): string[] | null {
   return hosts;
 }
 
-// A failed save is logged and does not fail the check.
+// A failed save is logged and does not fail the check. The log names the kind of
+// error only: its message can quote the URL, which may carry a reset token.
 async function saveToHistory(input: string, found: boolean): Promise<void> {
   try {
     const userId = await currentUserId();
     if (userId) await recordCheck(userId, input, found);
   } catch (err) {
-    log.error({ err: String(err) }, "could not save check to history");
+    log.error({ errorName: err instanceof Error ? err.constructor.name : typeof err }, "could not save check to history");
   }
 }
 
