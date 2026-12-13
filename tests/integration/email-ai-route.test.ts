@@ -15,6 +15,7 @@ vi.mock("openai", () => ({
 vi.mock("../../packages/auth/src/index", () => ({ currentUserId }));
 vi.mock("@project/domain", async () => ({
   ParseEmail: (await import("../../packages/domain/src/schemas/email-parser")).ParseEmail,
+  ParseEmailBody: (await import("../../packages/domain/src/schemas/email-body")).ParseEmailBody,
   recordEmailCheck,
 }));
 
