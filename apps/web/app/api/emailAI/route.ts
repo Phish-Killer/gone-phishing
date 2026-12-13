@@ -1,6 +1,6 @@
 import OpenAI from "openai";
 import { currentUserId } from "@project/auth";
-import { recordEmailCheck, ParseEmail } from "@project/domain";
+import { recordEmailCheck, ParseEmail, ParseEmailBody } from "@project/domain";
 import { log } from "@project/log";
 
 // Saves the sender and the AI's answer, never the email text. A failed save is
@@ -27,14 +27,20 @@ export async function POST(req: Request) {
     body = await req.json();
   } catch {
     return Response.json(
-      { error: "Invalid JSON" },
+      { error: { code: "BAD_JSON", message: "Body must be valid JSON" } },
       { status: 400 }
     );
   }
 
-  // Validate your request here using your Zod schema.
+  const parsed = ParseEmailBody.safeParse(body);
+  if (!parsed.success) {
+    return Response.json(
+      { error: { code: "VALIDATION", message: parsed.error.issues[0]?.message ?? "Invalid input" } },
+      { status: 400 }
+    );
+  }
 
-  const emailBody = (body as { body: string }).body;
+  const emailBody = parsed.data.body;
 
   try {
     console.log("Base URL:", process.env.CLASSROOM_AI_URL);
@@ -146,7 +152,7 @@ ANALYZE THE FOLLOWING EMAIL:
 
     if (!content) {
       return Response.json(
-        { error: "AI returned an empty response." },
+        { error: { code: "AI_ERROR", message: "AI returned an empty response." } },
         { status: 502 }
       );
     }
@@ -159,7 +165,7 @@ ANALYZE THE FOLLOWING EMAIL:
       console.error("AI returned invalid JSON:", content);
 
       return Response.json(
-        { error: "AI returned an invalid JSON response." },
+        { error: { code: "AI_ERROR", message: "AI returned an invalid JSON response." } },
         { status: 502 }
       );
     }
@@ -175,7 +181,7 @@ ANALYZE THE FOLLOWING EMAIL:
     }
 
     return Response.json(
-      { error: "Failed to analyze email" },
+      { error: { code: "INTERNAL", message: "Failed to analyze email" } },
       { status: 500 }
     );
   }
