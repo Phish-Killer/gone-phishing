@@ -1,4 +1,5 @@
-import { readFile } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import { createInterface } from 'node:readline';
 import { performance } from 'node:perf_hooks';
 import { prisma } from '@project/db';
 
@@ -8,150 +9,76 @@ const files = [
 ];
 
 const scoreId = 'phishing-db-safety-score';
-const insertBatchSize = 5000;
-const deleteBatchSize = 500;
+const batchSize = 1000;
 
-async function readRecords(): Promise<string[]> {
-  const values = new Set<string>();
+async function importFile(file: URL, safetyScoreId: string) {
+  const lines = createInterface({
+    input: createReadStream(file),
+    crlfDelay: Infinity,
+  });
 
-  for (const [index, file] of files.entries()) {
-    console.log(`Reading feed ${index + 1}/${files.length}...`);
+  let batch: string[] = [];
+  let insertedCount = 0;
 
-    const contents = await readFile(file, 'utf8');
-    let nonEmptyLines = 0;
+  async function flush() {
+    if (batch.length === 0) return;
 
-    for (const line of contents.split(/\r?\n/)) {
-      const value = line.trim();
+    const result = await prisma.url.createMany({
+      data: batch.map((normalizedURL) => ({
+        normalizedURL,
+        safetyScoreId,
+      })),
+      skipDuplicates: true,
+    });
 
-      if (value) {
-        values.add(value);
-        nonEmptyLines++;
-      }
-    }
-
-    console.log(
-      `Read feed ${index + 1}/${files.length}: ` +
-        `${nonEmptyLines.toLocaleString()} non-empty lines; ` +
-        `${values.size.toLocaleString()} unique entries across feeds.`,
-    );
+    insertedCount += result.count;
+    batch = [];
   }
 
-  return [...values];
+  for await (const line of lines) {
+    const normalizedURL = line.trim();
+    if (!normalizedURL) continue;
+
+    batch.push(normalizedURL);
+
+    if (batch.length >= batchSize) {
+      await flush();
+    }
+  }
+
+  await flush();
+  return insertedCount;
 }
 
-async function importPhishingDB() {
+async function main() {
   const startedAt = performance.now();
-  const values = await readRecords();
-  const incomingSet = new Set(values);
 
-  console.log(`Loaded ${values.length.toLocaleString()} unique entries.`);
-
-  const result = await prisma.$transaction(
-    async (tx) => {
-      console.log('Preparing database sync...');
-
-      const safetyScore = await tx.safetyScore.upsert({
-        where: { id: scoreId },
-        update: {
-          label: 'known-phishing',
-          levelOfRisk: 100,
-        },
-        create: {
-          id: scoreId,
-          label: 'known-phishing',
-          levelOfRisk: 100,
-        },
-      });
-
-      const existingRows = await tx.url.findMany({
-        where: { safetyScoreId: safetyScore.id },
-        select: { normalizedURL: true },
-      });
-
-      const existingSet = new Set(
-        existingRows.map((row) => row.normalizedURL),
-      );
-
-      const toInsert = values.filter((value) => !existingSet.has(value));
-      const toDelete = [...existingSet].filter(
-        (value) => !incomingSet.has(value),
-      );
-
-      console.log(
-        `Sync plan: ${toInsert.length.toLocaleString()} to add, ` +
-          `${toDelete.length.toLocaleString()} to remove, ` +
-          `${(values.length - toInsert.length).toLocaleString()} already present.`,
-      );
-
-      let deletedCount = 0;
-      const deleteBatches = Math.ceil(toDelete.length / deleteBatchSize);
-
-      for (let i = 0; i < toDelete.length; i += deleteBatchSize) {
-        const batch = toDelete.slice(i, i + deleteBatchSize);
-
-        const result = await tx.url.deleteMany({
-          where: {
-            safetyScoreId: safetyScore.id,
-            normalizedURL: { in: batch },
-          },
-        });
-
-        deletedCount += result.count;
-
-        console.log(
-          `Removed batch ${Math.floor(i / deleteBatchSize) + 1}/${deleteBatches} ` +
-            `(${deletedCount.toLocaleString()} rows removed so far).`,
-        );
-      }
-
-      let insertedCount = 0;
-      const insertBatches = Math.ceil(toInsert.length / insertBatchSize);
-
-      for (let i = 0; i < toInsert.length; i += insertBatchSize) {
-        const batch = toInsert.slice(i, i + insertBatchSize);
-
-        const result = await tx.url.createMany({
-          data: batch.map((normalizedURL) => ({
-            normalizedURL,
-            safetyScoreId: safetyScore.id,
-          })),
-          skipDuplicates: true,
-        });
-
-        insertedCount += result.count;
-
-        console.log(
-          `Inserted batch ${Math.floor(i / insertBatchSize) + 1}/${insertBatches} ` +
-            `(${insertedCount.toLocaleString()} rows inserted so far).`,
-        );
-      }
-
-      return {
-        insertedCount,
-        deletedCount,
-        alreadyPresentCount: values.length - toInsert.length,
-        skippedCount: toInsert.length - insertedCount,
-      };
+  const safetyScore = await prisma.safetyScore.upsert({
+    where: { id: scoreId },
+    update: {
+      label: 'known-phishing',
+      levelOfRisk: 100,
     },
-    {
-      maxWait: 10_000,
-      timeout: 120_000,
+    create: {
+      id: scoreId,
+      label: 'known-phishing',
+      levelOfRisk: 100,
     },
-  );
+  });
+
+  let insertedCount = 0;
+
+  for (const [index, file] of files.entries()) {
+    console.log(`Importing feed ${index + 1}/${files.length}...`);
+    insertedCount += await importFile(file, safetyScore.id);
+  }
 
   const elapsedSeconds = ((performance.now() - startedAt) / 1000).toFixed(1);
-
-  console.log(
-    `Sync committed in ${elapsedSeconds}s: ` +
-      `${result.insertedCount.toLocaleString()} inserted, ` +
-      `${result.deletedCount.toLocaleString()} removed, ` +
-      `${result.alreadyPresentCount.toLocaleString()} already present, ` +
-      `${result.skippedCount.toLocaleString()} skipped as duplicates.`,
-  );
+  console.log(`Import finished in ${elapsedSeconds}s: ${insertedCount.toLocaleString()} rows inserted.`);
 }
 
 try {
-  await importPhishingDB();
+  await main();
 } catch (error) {
   console.error('Phishing database import failed:', error);
   process.exitCode = 1;
