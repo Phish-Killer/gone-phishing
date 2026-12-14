@@ -14,7 +14,7 @@ opinion on suspicious emails or links safe from threats.
 - **Analyze an email:** paste up to 2,000 characters and get an AI safety rating
   (safe to open, proceed with caution or do not open), a verdict, a summary, the
   reasons and a recommended action.
-- **Sign in with Google:** optional for checking, needed to keep a history
+- **Sign in with Google:** needed to keep a history
   ([spec](docs/specs/auth.md)).
 - **See your history:** your 20 newest checks. The email text is never saved
   ([spec](docs/specs/checks/check-history.md)).
