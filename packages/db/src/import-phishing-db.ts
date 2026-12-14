@@ -11,6 +11,10 @@ const files = [
 const scoreId = 'phishing-db-safety-score';
 const batchSize = 1000;
 
+// Use a conservative cutoff below PostgreSQL's reported 2,704-byte
+// index-entry limit, because the index entry includes overhead.
+const maxUrlBytes = 2600;
+
 async function importFile(file: URL, safetyScoreId: string) {
   const lines = createInterface({
     input: createReadStream(file),
@@ -19,6 +23,8 @@ async function importFile(file: URL, safetyScoreId: string) {
 
   let batch: string[] = [];
   let insertedCount = 0;
+  let skippedOversizedCount = 0;
+  let lineNumber = 0;
 
   async function flush() {
     if (batch.length === 0) return;
@@ -36,8 +42,18 @@ async function importFile(file: URL, safetyScoreId: string) {
   }
 
   for await (const line of lines) {
+    lineNumber++;
+
     const normalizedURL = line.trim();
     if (!normalizedURL) continue;
+
+    // Measure UTF-8 bytes, since JavaScript string length counts characters.
+    const byteLength = Buffer.byteLength(normalizedURL, 'utf8');
+
+    if (byteLength > maxUrlBytes) {
+      skippedOversizedCount++;
+      continue;
+    }
 
     batch.push(normalizedURL);
 
@@ -46,8 +62,10 @@ async function importFile(file: URL, safetyScoreId: string) {
     }
   }
 
+  // Insert the final batch if it contains fewer than batchSize entries.
   await flush();
-  return insertedCount;
+
+  return { insertedCount, skippedOversizedCount };
 }
 
 async function main() {
@@ -66,15 +84,30 @@ async function main() {
     },
   });
 
-  let insertedCount = 0;
+  let totalInserted = 0;
+  let totalSkippedOversized = 0;
 
   for (const [index, file] of files.entries()) {
     console.log(`Importing feed ${index + 1}/${files.length}...`);
-    insertedCount += await importFile(file, safetyScore.id);
+
+    const result = await importFile(file, safetyScore.id);
+    totalInserted += result.insertedCount;
+    totalSkippedOversized += result.skippedOversizedCount;
+
+    console.log(
+      `Feed ${index + 1} complete: ` +
+        `${result.insertedCount.toLocaleString()} inserted, ` +
+        `${result.skippedOversizedCount.toLocaleString()} oversized entries skipped.`,
+    );
   }
 
   const elapsedSeconds = ((performance.now() - startedAt) / 1000).toFixed(1);
-  console.log(`Import finished in ${elapsedSeconds}s: ${insertedCount.toLocaleString()} rows inserted.`);
+
+  console.log(
+    `Import finished in ${elapsedSeconds}s: ` +
+      `${totalInserted.toLocaleString()} rows inserted; ` +
+      `${totalSkippedOversized.toLocaleString()} oversized entries skipped.`,
+  );
 }
 
 try {
